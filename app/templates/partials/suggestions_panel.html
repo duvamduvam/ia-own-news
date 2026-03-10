@@ -1,0 +1,127 @@
+<div id="suggestions-panel" class="bg-[#161616] border border-[#2a2a2a] rounded-xl overflow-hidden">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between px-5 py-3 border-b border-[#2a2a2a]">
+    <div class="flex items-center gap-2">
+      <span class="text-sm font-medium text-white">Sujets du moment</span>
+      <span class="text-xs text-gray-500">— {{ themes[theme_key].label }}</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button
+        id="btn-generate-selected"
+        onclick="generateSelected('{{ theme_key }}')"
+        disabled
+        class="text-xs bg-indigo-600 hover:bg-indigo-500 disabled:opacity-30 disabled:cursor-not-allowed
+               text-white px-3 py-1.5 rounded-lg transition-colors font-medium"
+      >
+        Générer la sélection
+        <span id="selected-count" class="ml-1 bg-indigo-800 text-indigo-200 px-1.5 py-0.5 rounded-full text-xs hidden">0</span>
+      </button>
+      <button
+        onclick="document.getElementById('suggestions-panel').remove()"
+        class="text-gray-500 hover:text-white transition-colors p-1"
+        title="Fermer"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Liste des suggestions -->
+  <div class="divide-y divide-[#222]">
+    {% for s in suggestions %}
+    <label class="flex items-start gap-3 px-5 py-3 hover:bg-[#1e1e1e] cursor-pointer group transition-colors suggestion-item">
+      <input
+        type="checkbox"
+        class="mt-0.5 flex-shrink-0 suggestion-checkbox accent-indigo-500 w-4 h-4 cursor-pointer"
+        data-title="{{ s.title | e }}"
+        data-summary="{{ s.summary | e }}"
+        onchange="updateSelectionCount()"
+      />
+      <div class="flex-1 min-w-0">
+        <p class="text-sm text-white group-hover:text-indigo-300 transition-colors leading-snug font-medium">
+          {{ s.title }}
+        </p>
+        <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">{{ s.summary }}</p>
+        {% if s.angle %}
+        <span class="inline-block mt-1 text-xs text-indigo-500 bg-indigo-900/20 px-1.5 py-0.5 rounded">
+          {{ s.angle }}
+        </span>
+        {% endif %}
+      </div>
+    </label>
+    {% endfor %}
+  </div>
+
+  <!-- Sélectionner tout / Aucun -->
+  <div class="px-5 py-2.5 border-t border-[#222] flex items-center gap-3">
+    <button onclick="selectAll(true)" class="text-xs text-gray-500 hover:text-white transition-colors">
+      Tout sélectionner
+    </button>
+    <span class="text-[#333]">·</span>
+    <button onclick="selectAll(false)" class="text-xs text-gray-500 hover:text-white transition-colors">
+      Tout désélectionner
+    </button>
+    <span class="text-[#333] flex-1">·</span>
+    <span class="text-xs text-gray-600">{{ suggestions | length }} sujets identifiés</span>
+  </div>
+</div>
+
+<script>
+  function updateSelectionCount() {
+    const checked = document.querySelectorAll('.suggestion-checkbox:checked').length;
+    const btn = document.getElementById('btn-generate-selected');
+    const counter = document.getElementById('selected-count');
+    btn.disabled = checked === 0;
+    if (checked > 0) {
+      counter.textContent = checked;
+      counter.classList.remove('hidden');
+    } else {
+      counter.classList.add('hidden');
+    }
+  }
+
+  function selectAll(state) {
+    document.querySelectorAll('.suggestion-checkbox').forEach(cb => cb.checked = state);
+    updateSelectionCount();
+  }
+
+  async function generateSelected(themeKey) {
+    const checkboxes = document.querySelectorAll('.suggestion-checkbox:checked');
+    if (checkboxes.length === 0) return;
+
+    const btn = document.getElementById('btn-generate-selected');
+    btn.disabled = true;
+    btn.textContent = `Génération en cours…`;
+
+    const articlesList = document.getElementById('articles-list');
+    const panel = document.getElementById('suggestions-panel');
+
+    // Générer les articles cochés en séquence (évite de saturer l'API)
+    for (const cb of checkboxes) {
+      const placeholder = document.createElement('div');
+      placeholder.className = 'bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5 animate-pulse';
+      placeholder.innerHTML = `
+        <div class="flex items-center gap-2 mb-3">
+          <div class="h-4 w-24 bg-[#2a2a2a] rounded"></div>
+        </div>
+        <div class="h-5 w-3/4 bg-[#2a2a2a] rounded mb-2"></div>
+        <div class="h-3 w-full bg-[#222] rounded mb-1"></div>
+        <div class="h-3 w-2/3 bg-[#222] rounded"></div>
+      `;
+      articlesList.insertBefore(placeholder, articlesList.firstChild);
+
+      try {
+        const res = await fetch(`/api/generate/${themeKey}`, { method: 'POST' });
+        const html = await res.text();
+        placeholder.outerHTML = html;
+      } catch (e) {
+        placeholder.remove();
+      }
+    }
+
+    panel.remove();
+  }
+</script>

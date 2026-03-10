@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IA News — Connexion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body { background: #111111; color: #e5e5e5; font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center">
+  <div class="w-full max-w-sm">
+    <div class="text-center mb-8">
+      <div class="text-3xl font-light text-white mb-1">
+        <span class="text-indigo-400">▸</span> IA News
+      </div>
+      <p class="text-sm text-gray-500">Votre veille personnalisée</p>
+    </div>
+
+    <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-6">
+      {% if error %}
+      <div class="mb-4 text-sm text-red-400 bg-red-900/20 border border-red-800/30 rounded-lg px-3 py-2">
+        {{ error }}
+      </div>
+      {% endif %}
+
+      <form method="post" action="/login">
+        <input type="hidden" name="next" value="{{ next }}" />
+        <div class="mb-4">
+          <label class="block text-xs text-gray-400 mb-1.5 uppercase tracking-wider">Mot de passe</label>
+          <input
+            type="password"
+            name="password"
+            autofocus
+            class="w-full bg-[#111] border border-[#333] rounded-lg px-3 py-2.5 text-sm text-white
+                   focus:outline-none focus:border-indigo-500 transition-colors"
+            placeholder="••••••••"
+          />
+        </div>
+        <button
+          type="submit"
+          class="w-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium
+                 py-2.5 rounded-lg transition-colors"
+        >
+          Accéder
+        </button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

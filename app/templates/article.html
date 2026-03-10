@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}{{ article.title }} — IA News{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 py-6 flex gap-6">
+
+  <!-- Sidebar gauche : navigation thèmes -->
+  <aside class="w-56 flex-shrink-0 hidden lg:block">
+    <div class="sticky top-20 space-y-1">
+      <a href="/"
+         class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors text-gray-400 hover:text-white hover:bg-[#1a1a1a]">
+        <span class="text-base">📰</span> Tout
+      </a>
+      {% for key, theme in themes.items() %}
+      <a href="/?theme={{ key }}"
+         class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors
+                {% if article.theme == key %}bg-[#1f1f1f] text-white{% else %}text-gray-400 hover:text-white hover:bg-[#1a1a1a]{% endif %}">
+        <span class="text-base">{{ theme.icon }}</span>
+        <span class="truncate">{{ theme.label }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <!-- Contenu article -->
+  <main class="flex-1 min-w-0 max-w-3xl" id="article-page">
+
+    <!-- Breadcrumb -->
+    <div class="flex items-center gap-2 text-sm text-gray-500 mb-6">
+      <a href="/" class="hover:text-white transition-colors">Accueil</a>
+      <span>›</span>
+      {% if article.theme in themes %}
+      <a href="/?theme={{ article.theme }}" class="hover:text-white transition-colors">
+        {{ themes[article.theme].label }}
+      </a>
+      <span>›</span>
+      {% endif %}
+      <span class="text-gray-400 truncate">{{ article.title[:60] }}</span>
+    </div>
+
+    <!-- Image de couverture (gradient thématique) -->
+    {% set grad = THEME_GRADIENTS.get(article.theme, ('2a2a2a', '1a1a1a')) %}
+    <div class="rounded-2xl overflow-hidden mb-8 aspect-[2.4/1] relative"
+         style="background: linear-gradient(135deg, #{{ grad[0] }}, #{{ grad[1] }})">
+      <div class="absolute inset-0 flex items-center justify-center select-none"
+           style="font-size: 7rem; opacity: 0.08">
+        {{ themes[article.theme].icon if article.theme in themes else "📰" }}
+      </div>
+      <div class="absolute inset-0 bg-gradient-to-t from-[#111]/60 to-transparent pointer-events-none"></div>
+    </div>
+
+    <!-- Header article -->
+    <header class="mb-8">
+      {% if article.theme in themes %}
+      <span class="inline-flex items-center gap-1.5 text-xs text-indigo-400 bg-indigo-900/20
+                   border border-indigo-800/30 px-2.5 py-1 rounded-full mb-4">
+        {{ themes[article.theme].icon }} {{ themes[article.theme].label }}
+      </span>
+      {% endif %}
+
+      <h1 class="text-2xl font-semibold text-white leading-tight mb-3">
+        {{ article.title }}
+      </h1>
+
+      <div class="flex items-center gap-4 text-sm text-gray-500">
+        <span>{{ article.created_at }}</span>
+        {% if article.sub_themes %}
+        <div class="flex flex-wrap gap-1.5">
+          {% for sub in article.sub_themes %}
+          <span class="text-xs bg-[#222] text-gray-400 px-2 py-0.5 rounded">{{ sub }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Corps de l'article — Markdown rendu -->
+    <div class="article-body text-gray-300 text-[0.95rem] leading-relaxed mb-8 prose prose-invert max-w-none">
+      {{ article.content | markdown | safe }}
+    </div>
+
+    <!-- Citations / Sources -->
+    {% if article.citations %}
+    <div class="border-t border-[#2a2a2a] pt-6 mb-8">
+      <h3 class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-3">Sources</h3>
+      <ul class="space-y-1.5">
+        {% for url in article.citations %}
+        <li>
+          <a href="{{ url }}" target="_blank" rel="noopener"
+             class="text-sm text-gray-500 hover:text-indigo-400 transition-colors flex items-center gap-2">
+            <span class="text-gray-600 flex-shrink-0">🔗</span>
+            <span class="truncate">{{ url }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <!-- Actions de feedback -->
+    <div class="flex items-center justify-between border-t border-[#2a2a2a] pt-6">
+      <div class="flex items-center gap-3">
+        <span class="text-sm text-gray-500">Cet article vous a été utile ?</span>
+        <button id="btn-like"
+          onclick="rateArticle({{ article.id }}, 1, this)"
+          class="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border border-[#2a2a2a]
+                 hover:border-green-700 hover:text-green-400 text-gray-400 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+          </svg>
+          Pertinent
+        </button>
+        <button id="btn-dislike"
+          onclick="rateArticle({{ article.id }}, -1, this)"
+          class="flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-lg border border-[#2a2a2a]
+                 hover:border-red-800 hover:text-red-400 text-gray-400 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+          Pas pertinent
+        </button>
+      </div>
+      <a href="/?theme={{ article.theme }}" class="text-sm text-gray-500 hover:text-white transition-colors">
+        ← Retour
+      </a>
+    </div>
+  </main>
+</div>
+
+<style>
+  /* Styles Markdown dans l'article */
+  .article-body h1, .article-body h2, .article-body h3 {
+    color: #f0f0f0;
+    font-weight: 600;
+    margin-top: 1.8rem;
+    margin-bottom: 0.6rem;
+  }
+  .article-body h2 { font-size: 1.15rem; }
+  .article-body h3 { font-size: 1rem; color: #d0d0d0; }
+  .article-body p { margin-bottom: 1rem; }
+  .article-body strong { color: #e5e5e5; font-weight: 600; }
+  .article-body em { color: #c0c0c0; }
+  .article-body a { color: #818cf8; text-decoration: underline; text-underline-offset: 2px; }
+  .article-body ul, .article-body ol { padding-left: 1.5rem; margin-bottom: 1rem; }
+  .article-body li { margin-bottom: 0.3rem; }
+  .article-body blockquote {
+    border-left: 3px solid #4f46e5;
+    padding-left: 1rem;
+    color: #9ca3af;
+    margin: 1rem 0;
+    font-style: italic;
+  }
+</style>
+
+<script>
+  const articleId = {{ article.id }};
+  const startTime = Date.now();
+
+  function sendReadEvent() {
+    const duration = Math.round((Date.now() - startTime) / 1000);
+    if (duration < 5) return;
+    navigator.sendBeacon(`/api/articles/${articleId}/read`,
+      JSON.stringify({ duration_seconds: duration })
+    );
+  }
+
+  window.addEventListener('beforeunload', sendReadEvent);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') sendReadEvent();
+  });
+</script>
+{% endblock %}

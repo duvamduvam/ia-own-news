@@ -1,0 +1,22 @@
+{% for s in suggestions %}
+<label class="flex items-start gap-3 px-5 py-3 hover:bg-[#1e1e1e] cursor-pointer group transition-colors">
+  <input
+    type="checkbox"
+    class="mt-0.5 flex-shrink-0 suggestion-checkbox accent-indigo-500 w-4 h-4 cursor-pointer"
+    data-title="{{ s.title | e }}"
+    data-summary="{{ s.summary | e }}"
+    onchange="updateSelectionCount()"
+  />
+  <div class="flex-1 min-w-0">
+    <p class="text-sm text-white group-hover:text-indigo-300 transition-colors leading-snug font-medium">
+      {{ s.title }}
+    </p>
+    <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">{{ s.summary }}</p>
+    {% if s.angle %}
+    <span class="inline-block mt-1 text-xs text-indigo-500 bg-indigo-900/20 px-1.5 py-0.5 rounded">
+      {{ s.angle }}
+    </span>
+    {% endif %}
+  </div>
+</label>
+{% endfor %}

@@ -1,0 +1,98 @@
+<article class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl overflow-hidden hover:border-[#3a3a3a] transition-colors group">
+  <div class="flex gap-0">
+
+    <!-- Thumbnail gradient thématique -->
+    {% set grad = THEME_GRADIENTS.get(article.theme, ('2a2a2a', '1a1a1a')) %}
+    <a href="/article/{{ article.id }}"
+       class="flex-shrink-0 w-36 sm:w-44 relative overflow-hidden"
+       style="background: linear-gradient(135deg, #{{ grad[0] }}, #{{ grad[1] }})">
+      <div class="absolute inset-0 flex items-center justify-center text-5xl opacity-[0.15] select-none">
+        {{ themes[article.theme].icon if article.theme in themes else "📰" }}
+      </div>
+      <div class="absolute inset-0 bg-gradient-to-r from-transparent to-[#1a1a1a]/40 pointer-events-none"></div>
+    </a>
+
+    <!-- Contenu -->
+    <div class="flex-1 min-w-0 p-4">
+      <div class="flex items-start justify-between gap-3 h-full">
+        <div class="flex-1 min-w-0">
+          <!-- Thème + date -->
+          <div class="flex items-center gap-2 mb-2">
+            {% if article.theme in themes %}
+            <span class="text-xs text-indigo-400 bg-indigo-900/20 border border-indigo-800/30 px-2 py-0.5 rounded-full">
+              {{ themes[article.theme].icon }} {{ themes[article.theme].label }}
+            </span>
+            {% endif %}
+            <span class="text-xs text-gray-500">{{ article.created_at }}</span>
+          </div>
+
+          <!-- Titre -->
+          <a href="/article/{{ article.id }}" class="block">
+            <h2 class="text-sm font-medium text-white group-hover:text-indigo-300 transition-colors leading-snug mb-2">
+              {{ article.title }}
+            </h2>
+          </a>
+
+          <!-- Extrait (texte brut, sans markdown) -->
+          <p class="text-xs text-gray-500 line-clamp-2 leading-relaxed">
+            {{ article.content | replace('**', '') | replace('##', '') | replace('#', '') | truncate(160) }}
+          </p>
+
+          <!-- Sous-thèmes -->
+          {% if article.sub_themes %}
+          <div class="flex flex-wrap gap-1 mt-2.5">
+            {% for sub in article.sub_themes[:3] %}
+            <span class="text-xs text-gray-600 bg-[#222] px-1.5 py-0.5 rounded">{{ sub }}</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-col gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+          <button
+            onclick="rateArticle({{ article.id }}, 1, this)"
+            class="p-1.5 rounded-lg hover:bg-green-900/30 text-gray-500 hover:text-green-400 transition-colors"
+            title="Pertinent"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/>
+            </svg>
+          </button>
+          <button
+            onclick="rateArticle({{ article.id }}, -1, this)"
+            class="p-1.5 rounded-lg hover:bg-red-900/30 text-gray-500 hover:text-red-400 transition-colors"
+            title="Pas pertinent"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+            </svg>
+          </button>
+          <button
+            onclick="deleteArticle({{ article.id }}, this)"
+            class="p-1.5 rounded-lg hover:bg-[#333] text-gray-600 hover:text-gray-400 transition-colors"
+            title="Supprimer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Citations -->
+      {% if article.citations %}
+      <div class="mt-3 pt-2 border-t border-[#252525] flex flex-wrap gap-2">
+        {% for url in article.citations[:3] %}
+        <a href="{{ url }}" target="_blank" rel="noopener"
+           class="text-xs text-gray-600 hover:text-indigo-400 transition-colors truncate max-w-[200px]">
+          🔗 {{ url | replace('https://', '') | replace('http://', '') | truncate(40) }}
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</article>

@@ -1,0 +1,20 @@
+version: '3.8'
+
+services:
+  ia-news:
+    build: .
+    container_name: ia-news
+    ports:
+      - "${APP_PORT:-8086}:8000"
+    volumes:
+      - ./data:/app/data
+    env_file:
+      - .env
+    environment:
+      - TZ=Europe/Paris
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3

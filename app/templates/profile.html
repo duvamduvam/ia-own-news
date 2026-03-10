@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Mon profil — IA News{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto px-4 py-8">
+
+  <div class="mb-8">
+    <h1 class="text-xl font-semibold text-white mb-1">Mon profil d'apprentissage</h1>
+    <p class="text-sm text-gray-500">
+      Ces poids sont calculés automatiquement à partir de votre lecture.
+      Vous pouvez les ajuster manuellement.
+    </p>
+  </div>
+
+  <!-- Stats globales -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
+    <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4">
+      <div class="text-2xl font-light text-white">{{ stats.total or 0 }}</div>
+      <div class="text-xs text-gray-500 mt-0.5">Articles lus</div>
+    </div>
+    <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4">
+      <div class="text-2xl font-light text-white">
+        {{ ((stats.avg_duration or 0) / 60) | int }} min
+      </div>
+      <div class="text-xs text-gray-500 mt-0.5">Temps de lecture moyen</div>
+    </div>
+    <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4">
+      <div class="text-2xl font-light text-white">{{ (diversity_ratio * 100) | int }}%</div>
+      <div class="text-xs text-gray-500 mt-0.5">Anti-bulle actif</div>
+    </div>
+  </div>
+
+  <!-- Profil par thème -->
+  <div class="space-y-4">
+    {% for key, p in profile.items() %}
+    <div class="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5"
+         id="theme-{{ key }}">
+      <div class="flex items-start justify-between mb-4">
+        <div>
+          <div class="flex items-center gap-2 mb-0.5">
+            <span class="text-lg">{{ p.icon }}</span>
+            <h3 class="font-medium text-white">{{ p.label }}</h3>
+          </div>
+          {% if p.updated_at %}
+          <p class="text-xs text-gray-600">Mis à jour : {{ p.updated_at[:10] }}</p>
+          {% endif %}
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-medium text-white" id="weight-display-{{ key }}">
+            {{ (p.weight * 100) | int }}%
+          </span>
+        </div>
+      </div>
+
+      <!-- Barre de poids avec slider manuel -->
+      <div class="mb-4">
+        <div class="flex items-center gap-3">
+          <div class="flex-1 h-2 bg-[#2a2a2a] rounded-full overflow-hidden">
+            <div class="h-2 bg-indigo-500 rounded-full weight-bar transition-all"
+                 id="weight-bar-{{ key }}"
+                 style="width: {{ (p.weight * 100) | int }}%"></div>
+          </div>
+          <input
+            type="range"
+            min="0" max="100" step="5"
+            value="{{ (p.weight * 100) | int }}"
+            class="w-28 accent-indigo-500 cursor-pointer"
+            oninput="updateWeightPreview('{{ key }}', this.value)"
+            onchange="saveWeight('{{ key }}', this.value)"
+          />
+        </div>
+        <p class="text-xs text-gray-600 mt-1">
+          Ajustez manuellement si le calcul automatique ne reflète pas vos préférences.
+        </p>
+      </div>
+
+      <!-- Sous-thèmes -->
+      {% if p.sub_weights %}
+      <div>
+        <p class="text-xs text-gray-500 uppercase tracking-wider mb-2">Sous-thèmes détectés</p>
+        <div class="space-y-1.5">
+          {% for sub, weight in p.sub_weights.items() | sort(attribute='1', reverse=True) %}
+          <div class="flex items-center gap-3">
+            <span class="text-xs text-gray-400 w-36 truncate">{{ sub }}</span>
+            <div class="flex-1 h-1 bg-[#2a2a2a] rounded-full overflow-hidden">
+              <div class="h-1 rounded-full transition-all"
+                   style="width: {{ (weight * 100) | int }}%;
+                          background: {{ 'rgb(99,102,241)' if weight > 0.6 else ('rgb(75,85,99)' if weight > 0.3 else 'rgb(55,65,81)') }}">
+              </div>
+            </div>
+            <span class="text-xs text-gray-600 w-8 text-right">{{ (weight * 100) | int }}%</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}
+      <p class="text-xs text-gray-600">Pas encore de sous-thèmes détectés. Lisez quelques articles.</p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Explication transparente du système -->
+  <div class="mt-8 bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-5">
+    <h3 class="text-sm font-medium text-white mb-3">Comment fonctionne l'apprentissage</h3>
+    <div class="space-y-2 text-sm text-gray-400">
+      <div class="flex items-start gap-3">
+        <span class="text-green-500 mt-0.5">▸</span>
+        <span>Lire un article : <strong class="text-gray-300">+2%</strong> sur le thème et ses sous-thèmes</span>
+      </div>
+      <div class="flex items-start gap-3">
+        <span class="text-green-400 mt-0.5">▸</span>
+        <span>Marquer "Pertinent" : <strong class="text-gray-300">+10%</strong> sur le thème</span>
+      </div>
+      <div class="flex items-start gap-3">
+        <span class="text-red-500 mt-0.5">▸</span>
+        <span>Marquer "Pas pertinent" : <strong class="text-gray-300">−8%</strong> sur le thème</span>
+      </div>
+      <div class="flex items-start gap-3">
+        <span class="text-indigo-400 mt-0.5">▸</span>
+        <span>Anti-bulle {{ (diversity_ratio * 100) | int }}% : chaque article intègre des angles que vous n'explorez pas habituellement</span>
+      </div>
+      <div class="flex items-start gap-3">
+        <span class="text-yellow-500 mt-0.5">▸</span>
+        <span>Les poids influencent le prompt de génération — jamais de filtre brutal, juste une nuance éditoriale</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
